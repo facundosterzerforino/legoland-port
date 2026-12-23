@@ -42,6 +42,39 @@ struct LLSImage {
     unsigned char flags;
 };
 
+/* [port] LEGOLAND.ICM starts with the original's 32-bit struct Element for each element, 0x14 bytes. With 64-bit
+ * pointers the struct is larger than that, so the records are read and written field by field. Of a record only the
+ * flags (at 0x08) mean anything: the names and paths follow all the records, and the rest are the pointers of the
+ * process that saved the file. */
+#define ICM_RECORD_SIZE 0x14
+
+static void ReadICMElements(int fd, struct Element *elements, unsigned int count) {
+    unsigned char record[ICM_RECORD_SIZE];
+    unsigned int i;
+
+    memset(elements, 0, count * sizeof(struct Element));
+    for (i = 0; i < count; i++) {
+        if (_read(fd, record, sizeof(record)) != (int)sizeof(record)) {
+            return;
+        }
+        elements[i].flags =
+            record[8] | (unsigned int)record[9] << 8 | (unsigned int)record[10] << 16 | (unsigned int)record[11] << 24;
+    }
+}
+
+static void WriteICMElements(int fd, const struct Element *elements, unsigned int count) {
+    unsigned char record[ICM_RECORD_SIZE] = {0};
+    unsigned int i;
+
+    for (i = 0; i < count; i++) {
+        record[8] = (unsigned char)elements[i].flags;
+        record[9] = (unsigned char)(elements[i].flags >> 8);
+        record[10] = (unsigned char)(elements[i].flags >> 16);
+        record[11] = (unsigned char)(elements[i].flags >> 24);
+        _write(fd, record, sizeof(record));
+    }
+}
+
 // FUNCTION: LEGOLAND 0x0047aff0
 LEGO_EXPORT int LLIDB_LoadICM(void) {
     int fd;
@@ -78,7 +111,7 @@ LEGO_EXPORT int LLIDB_LoadICM(void) {
         } else {
             n = remaining;
         }
-        _read(fd, LLIDB_Pages[page], n * sizeof(struct Element));
+        ReadICMElements(fd, LLIDB_Pages[page], n);
     }
     remaining = LLIDB_ElementCount;
     for (page = 0; page < (LLIDB_Capacity >> 8); page++, remaining -= 0x100) {
@@ -530,7 +563,7 @@ LEGO_EXPORT int LLIDB_SaveICM(void) {
         } else {
             n = remaining;
         }
-        _write(fd, LLIDB_Pages[page], n * sizeof(struct Element));
+        WriteICMElements(fd, LLIDB_Pages[page], n);
         remaining -= 0x100;
     }
     remaining = LLIDB_ElementCount;
