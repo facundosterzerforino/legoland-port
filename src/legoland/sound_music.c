@@ -388,7 +388,7 @@ LEGO_EXPORT LPDIRECTSOUNDBUFFER KLIBAUDIO_CreateAVISoundBuffer(LPWAVEFORMATEX fo
         buffer = 0;
         desc.dwReserved = 0;
         desc.dwBufferBytes = bytes;
-        desc.dwSize = 0x24;
+        desc.dwSize = sizeof(desc); /* [library:audio] was 0x24, its size with 32-bit pointers */
         desc.dwFlags = 0xe0;
         desc.lpwfxFormat = format;
         result = ((LPDIRECTSOUND)DSound)->lpVtbl->CreateSoundBuffer((LPDIRECTSOUND)DSound, (LPCDSBUFFERDESC)&desc, &buffer, 0);
