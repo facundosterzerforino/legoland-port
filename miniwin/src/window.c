@@ -169,6 +169,13 @@ HWND MiniwinCreateWindow(const char *title, int width, int height, int fullscree
         window = NULL;
         return NULL;
     }
+#if defined(__linux__) && !defined(__ANDROID__)
+    /* [library:window] Wayland shows a window only once it has a picture. The game waits for the focus before it draws
+     * its first one (ProcessSystemEvents), and a window that isn't shown never gets it: show a black one. */
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_RenderClear(renderer);
+    SDL_RenderPresent(renderer);
+#endif
     SDL_HideCursor(); /* the game draws its own pointer */
 #if defined(__ANDROID__)
     touch_mode = 1; /* [library:input] a touch screen: the game's pointer hidden until a mouse moves */
