@@ -934,6 +934,20 @@ static void PortResCheckLayout(void) {
     }
 }
 
+/* LEGOLAND.ICM, the table of the game's elements: startup needs its HEDGE entry (RunGameApplication). */
+static void PortResCheckICM(void) {
+    char language[sizeof(LanguageName)];
+
+    memcpy(language, LanguageName, sizeof(language)); /* LLIDB_LoadICM sets it; PortDataSelfTest checks its start value */
+    if (LLIDB_LoadICM() == 0 && ElemID("HEDGE") != NULL) {
+        fprintf(PortResReport, "icm: %u elements read, HEDGE found\n", LLIDB_ElementCount);
+    } else {
+        fprintf(PortResReport, "icm: HEDGE not found in LEGOLAND.ICM\n");
+        PortResProblems++;
+    }
+    memcpy(LanguageName, language, sizeof(language));
+}
+
 int PortResSelfTest(const char *path) {
     int i;
     int files;
@@ -966,6 +980,7 @@ int PortResSelfTest(const char *path) {
     LoadStringTable();
     fprintf(PortResReport, "language: %s\n",
         PortGameLanguage() != NULL ? PortGameLanguage() : "english (the English CD: no string 9999)");
+    PortResCheckICM();
     DeleteStrings();
     {
         FILE *bnv = fopen("port-selftest-bnv.txt", "w");
